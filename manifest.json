@@ -1,0 +1,26 @@
+{
+  "name": "道の記憶",
+  "short_name": "道の記憶",
+  "description": "家族で立ち寄ったサービスエリア・パーキングエリアを、写真と一緒に残す旅の記録帳",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7F4EE",
+  "theme_color": "#2F5D50",
+  "lang": "ja",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
