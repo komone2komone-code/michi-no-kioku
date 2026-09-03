@@ -25,6 +25,8 @@
           <p class="brand-en">ROAD TRIP JOURNAL</p>
         </div>
 
+        <button type="button" id="handover-button" class="handover-button">引き継ぎ</button>
+
         <h1 id="page-title" class="page-title hidden"></h1>
 
         <button type="button" id="btn-header-action" class="btn-menu" aria-label="設定とバックアップ" data-action="settings">
@@ -255,6 +257,61 @@
 
     <button type="button" id="fab-add" class="btn-bottom-add">＋ 新しい立ち寄り記録</button>
   </div>
+
+  <dialog class="guide-dialog" id="handover-dialog">
+    <div class="guide-panel">
+      <div class="guide-header">
+        <h2 id="handover-title">引き継ぎ</h2>
+        <button type="button" class="guide-icon-close" id="handover-close-x" aria-label="閉じる">×</button>
+      </div>
+
+      <section class="guide-block">
+        <h3>普段のバックアップ</h3>
+        <ol class="guide-steps">
+          <li>SA/PAの記録・写真を登録</li>
+          <li>「バックアップを書き出す」を押す</li>
+          <li>JSONがダウンロードされたことを確認</li>
+          <li>Google Driveへ保存</li>
+        </ol>
+        <p class="guide-done">これでバックアップ完了</p>
+      </section>
+
+      <section class="guide-block">
+        <h3>スマホを買い替えたとき</h3>
+        <ol class="guide-steps">
+          <li>新しいスマホで「道の記憶」を開く</li>
+          <li>「バックアップから復元」を押す</li>
+          <li>Google Driveの最新JSONを選ぶ</li>
+          <li>確認して復元</li>
+        </ol>
+        <p class="guide-done">SA/PAの記録・写真が戻ります</p>
+      </section>
+
+      <p class="guide-note">大切：記録や写真を追加したら、ときどきバックアップしてください</p>
+
+      <button type="button" class="btn-primary btn-block" id="handover-export">今すぐバックアップを書き出す</button>
+      <button type="button" class="btn-secondary btn-block" id="handover-close">閉じる</button>
+    </div>
+  </dialog>
+
+  <dialog class="guide-dialog" id="restore-guard-dialog">
+    <div class="guide-panel">
+      <div class="guide-header">
+        <h2>復元の前に</h2>
+        <button type="button" class="guide-icon-close" id="restore-guard-close-x" aria-label="閉じる">×</button>
+      </div>
+      <p class="guide-warn">現在のデータがあります。先にバックアップを書き出してください</p>
+      <p class="guide-desc" id="restore-guard-count"></p>
+      <p class="guide-status" id="restore-guard-status" hidden></p>
+      <label class="guide-check" id="restore-guard-confirm-wrap" hidden>
+        <input type="checkbox" id="restore-guard-confirm">
+        <span>バックアップファイルが保存されたことを確認しました</span>
+      </label>
+      <button type="button" class="btn-primary btn-block" id="restore-guard-export">今のデータを書き出す</button>
+      <button type="button" class="btn-secondary btn-block" id="restore-guard-continue" disabled>復元を続ける</button>
+      <button type="button" class="btn-secondary btn-block" id="restore-guard-cancel">キャンセル</button>
+    </div>
+  </dialog>
 
   <script src="./script.js"></script>
 </body>

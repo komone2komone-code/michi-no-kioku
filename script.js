@@ -56,6 +56,7 @@ let currentId = null;
 let draftPhotos = [];
 let listFilter = "all";
 let searchQuery = "";
+let pendingRestoreEntries = null;
 
 const brandBlock = document.getElementById("brand-block");
 const pageTitle = document.getElementById("page-title");
@@ -80,6 +81,20 @@ const photoInput = document.getElementById("f-photos");
 const searchInput = document.getElementById("search-input");
 const backupMessage = document.getElementById("backup-message");
 const backupFile = document.getElementById("backup-file");
+const handoverButton = document.getElementById("handover-button");
+const handoverDialog = document.getElementById("handover-dialog");
+const handoverCloseX = document.getElementById("handover-close-x");
+const handoverClose = document.getElementById("handover-close");
+const handoverExport = document.getElementById("handover-export");
+const restoreGuardDialog = document.getElementById("restore-guard-dialog");
+const restoreGuardCloseX = document.getElementById("restore-guard-close-x");
+const restoreGuardCancel = document.getElementById("restore-guard-cancel");
+const restoreGuardExport = document.getElementById("restore-guard-export");
+const restoreGuardContinue = document.getElementById("restore-guard-continue");
+const restoreGuardCount = document.getElementById("restore-guard-count");
+const restoreGuardStatus = document.getElementById("restore-guard-status");
+const restoreGuardConfirmWrap = document.getElementById("restore-guard-confirm-wrap");
+const restoreGuardConfirm = document.getElementById("restore-guard-confirm");
 
 function openDb() {
   return new Promise((resolve, reject) => {
@@ -123,11 +138,39 @@ function deleteEntry(id) {
   });
 }
 
-function clearAllEntries() {
+function replaceAllEntriesInOneTransaction(list) {
   return new Promise((resolve, reject) => {
-    const req = txStore("readwrite").clear();
-    req.onsuccess = () => resolve();
-    req.onerror = () => reject(req.error);
+    const tx = db.transaction(STORE, "readwrite");
+    const store = tx.objectStore(STORE);
+    let settled = false;
+
+    const fail = (error) => {
+      if (settled) return;
+      settled = true;
+      reject(error || tx.error || new Error("復元に失敗しました"));
+    };
+
+    tx.oncomplete = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    tx.onerror = () => fail(tx.error);
+    tx.onabort = () => fail(tx.error);
+
+    const clearReq = store.clear();
+    clearReq.onerror = () => {
+      try {
+        tx.abort();
+      } catch (e) {
+        fail(clearReq.error);
+      }
+    };
+    clearReq.onsuccess = () => {
+      for (const entry of list) {
+        store.put(entry);
+      }
+    };
   });
 }
 
@@ -259,6 +302,7 @@ function setHeader(title, { back = false, action = "settings" } = {}) {
   brandBlock.classList.toggle("hidden", !isList);
   pageTitle.classList.toggle("hidden", isList);
   pageTitle.textContent = title || "";
+  handoverButton.classList.toggle("hidden", !isList);
 
   btnBack.classList.toggle("hidden", !back);
   listTools.classList.toggle("hidden", !isList);
@@ -830,25 +874,69 @@ async function importBackupFromFile(file) {
     normalized.push(entry);
   }
 
+  if (entries.length > 0) {
+    pendingRestoreEntries = normalized;
+    restoreGuardCount.textContent = `いまの記録 ${entries.length} 件を、バックアップの ${normalized.length} 件で置き換える前に、先に保存してください。`;
+    resetRestoreGuardConfirm();
+    restoreGuardDialog.showModal();
+    return;
+  }
+
   const ok = confirm(
-    `現在の ${entries.length} 件を、バックアップの ${normalized.length} 件で置き換えます。よろしいですか？`
+    `バックアップの ${normalized.length} 件をこの端末に読み込みます。よろしいですか？`
   );
   if (!ok) {
     showBackupMessage("読み込みをキャンセルしました。", "success");
     return;
   }
 
+  await applyValidatedRestore(normalized).catch((e) => {
+    console.warn(e);
+    showBackupMessage("復元に失敗しました。いまの記録は変更していません。", "error");
+  });
+}
+
+function resetRestoreGuardConfirm() {
+  restoreGuardStatus.hidden = true;
+  restoreGuardStatus.textContent = "";
+  restoreGuardConfirm.checked = false;
+  restoreGuardConfirmWrap.hidden = true;
+  restoreGuardContinue.disabled = true;
+}
+
+function closeRestoreGuard() {
+  pendingRestoreEntries = null;
+  resetRestoreGuardConfirm();
+  if (restoreGuardDialog.open) restoreGuardDialog.close();
+}
+
+async function continuePendingRestore() {
+  if (restoreGuardContinue.disabled || !restoreGuardConfirm.checked) return;
+  const list = pendingRestoreEntries;
+  if (!list) return;
+
+  const ok = confirm(
+    `バックアップの ${list.length} 件で、いまの記録を置き換えます。よろしいですか？`
+  );
+  if (!ok) {
+    showBackupMessage("復元をキャンセルしました。いまの記録は変更していません。", "success");
+    return;
+  }
+
   try {
-    await clearAllEntries();
-    for (const entry of normalized) {
-      await putEntry(entry);
-    }
-    entries = await getAllEntries();
-    showBackupMessage("バックアップを読み込みました。", "success");
+    await applyValidatedRestore(list);
+    closeRestoreGuard();
   } catch (e) {
     console.warn(e);
-    showBackupMessage("読み込みに失敗しました。", "error");
+    showBackupMessage("復元に失敗しました。いまの記録は変更していません。", "error");
   }
+}
+
+async function applyValidatedRestore(list) {
+  await replaceAllEntriesInOneTransaction(list);
+  entries = await getAllEntries();
+  showBackupMessage("バックアップを読み込みました。", "success");
+  if (currentView === "list") renderList();
 }
 
 async function setupServiceWorker() {
@@ -962,6 +1050,55 @@ function bindEvents() {
       console.warn(err);
       showBackupMessage("読み込みに失敗しました。", "error");
     });
+  });
+
+  handoverButton.addEventListener("click", () => handoverDialog.showModal());
+  handoverCloseX.addEventListener("click", () => handoverDialog.close());
+  handoverClose.addEventListener("click", () => handoverDialog.close());
+  handoverExport.addEventListener("click", exportBackup);
+  handoverDialog.addEventListener("click", (event) => {
+    if (event.target !== handoverDialog) return;
+    const rect = handoverDialog.getBoundingClientRect();
+    const inside =
+      event.clientX >= rect.left &&
+      event.clientX <= rect.right &&
+      event.clientY >= rect.top &&
+      event.clientY <= rect.bottom;
+    if (!inside) handoverDialog.close();
+  });
+
+  restoreGuardCloseX.addEventListener("click", closeRestoreGuard);
+  restoreGuardCancel.addEventListener("click", () => {
+    closeRestoreGuard();
+    showBackupMessage("復元をキャンセルしました。いまの記録は変更していません。", "success");
+  });
+  restoreGuardExport.addEventListener("click", () => {
+    exportBackup();
+    restoreGuardStatus.hidden = false;
+    restoreGuardStatus.textContent =
+      "JSONを書き出しました。ダウンロードフォルダにファイルがあることを確認してから、下の確認にチェックしてください。";
+    restoreGuardConfirm.checked = false;
+    restoreGuardConfirmWrap.hidden = false;
+    restoreGuardContinue.disabled = true;
+  });
+  restoreGuardConfirm.addEventListener("change", () => {
+    restoreGuardContinue.disabled = !restoreGuardConfirm.checked;
+  });
+  restoreGuardContinue.addEventListener("click", () => {
+    continuePendingRestore().catch((err) => {
+      console.warn(err);
+      showBackupMessage("復元に失敗しました。いまの記録は変更していません。", "error");
+    });
+  });
+  restoreGuardDialog.addEventListener("click", (event) => {
+    if (event.target !== restoreGuardDialog) return;
+    const rect = restoreGuardDialog.getBoundingClientRect();
+    const inside =
+      event.clientX >= rect.left &&
+      event.clientX <= rect.right &&
+      event.clientY >= rect.top &&
+      event.clientY <= rect.bottom;
+    if (!inside) closeRestoreGuard();
   });
 }
 
