@@ -54,6 +54,7 @@ let entries = [];
 let currentView = "list";
 let currentId = null;
 let draftPhotos = [];
+let photoSourceOpen = false;
 let listFilter = "all";
 let searchQuery = "";
 let pendingRestoreEntries = null;
@@ -77,7 +78,11 @@ const btnEmptyAdd = document.getElementById("btn-empty-add");
 const saForm = document.getElementById("sa-form");
 const photoPreview = document.getElementById("photo-preview");
 const photoCount = document.getElementById("photo-count");
-const photoInput = document.getElementById("f-photos");
+const photoAdd = document.getElementById("photo-add");
+const photoAddBtn = document.getElementById("btn-photo-add");
+const photoSource = document.getElementById("photo-source");
+const photoCameraInput = document.getElementById("f-photos-camera");
+const photoGalleryInput = document.getElementById("f-photos-gallery");
 const searchInput = document.getElementById("search-input");
 const backupMessage = document.getElementById("backup-message");
 const backupFile = document.getElementById("backup-file");
@@ -581,6 +586,7 @@ function fillForm(entry) {
 
   draftPhotos = entry?.photos ? entry.photos.map((p) => ({ ...p })) : [];
   currentId = entry?.id || null;
+  photoSourceOpen = false;
   renderPhotoPreview();
 }
 
@@ -593,9 +599,23 @@ function movePhoto(index, dir) {
   renderPhotoPreview();
 }
 
+function updatePhotoAddUi() {
+  const atMax = draftPhotos.length >= MAX_PHOTOS;
+  photoAdd.classList.toggle("hidden", atMax);
+  if (atMax) {
+    photoSourceOpen = false;
+    photoAddBtn.classList.remove("hidden");
+    photoSource.classList.add("hidden");
+    return;
+  }
+  photoAddBtn.classList.toggle("hidden", photoSourceOpen);
+  photoSource.classList.toggle("hidden", !photoSourceOpen);
+}
+
 function renderPhotoPreview() {
   photoPreview.innerHTML = "";
   photoCount.textContent = `${draftPhotos.length} / ${MAX_PHOTOS}`;
+  updatePhotoAddUi();
 
   draftPhotos.forEach((photo, index) => {
     const wrap = el("div", "photo-item");
@@ -701,7 +721,8 @@ async function handlePhotoFiles(fileList) {
     alert(`写真は最大${MAX_PHOTOS}枚までのため、先頭${room}枚だけ追加しました。`);
   }
   renderPhotoPreview();
-  photoInput.value = "";
+  photoCameraInput.value = "";
+  photoGalleryInput.value = "";
 }
 
 async function saveForm(event) {
@@ -1002,12 +1023,19 @@ function bindEvents() {
     });
   });
 
-  photoInput.addEventListener("change", () => {
-    handlePhotoFiles(photoInput.files).catch((err) => {
+  photoAddBtn.addEventListener("click", () => {
+    photoSourceOpen = true;
+    updatePhotoAddUi();
+  });
+
+  const onPhotoChange = (input) => {
+    handlePhotoFiles(input.files).catch((err) => {
       console.warn(err);
       alert("写真の追加に失敗しました。");
     });
-  });
+  };
+  photoCameraInput.addEventListener("change", () => onPhotoChange(photoCameraInput));
+  photoGalleryInput.addEventListener("change", () => onPhotoChange(photoGalleryInput));
 
   searchInput.addEventListener("input", () => {
     searchQuery = searchInput.value;

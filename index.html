@@ -204,12 +204,24 @@
               <span class="field-sub" id="photo-count">0 / 8</span>
             </div>
             <div id="photo-preview" class="photo-preview"></div>
-            <label class="photo-drop">
-              <input type="file" id="f-photos" accept="image/*" multiple capture="environment" hidden>
-              <span class="photo-drop-icon" aria-hidden="true"></span>
-              <span class="photo-drop-title">写真を追加</span>
-              <span class="photo-drop-sub">カメラまたは端末から選択</span>
-            </label>
+            <div id="photo-add" class="photo-add">
+              <button type="button" id="btn-photo-add" class="photo-drop">
+                <span class="photo-drop-icon" aria-hidden="true"></span>
+                <span class="photo-drop-title">＋ 写真を追加</span>
+              </button>
+              <div id="photo-source" class="photo-source hidden">
+                <label class="photo-source-btn">
+                  <input type="file" id="f-photos-camera" accept="image/*" capture="environment">
+                  <span class="photo-source-label">写真を撮る</span>
+                  <span class="photo-source-hint">カメラを開く</span>
+                </label>
+                <label class="photo-source-btn">
+                  <input type="file" id="f-photos-gallery" accept="image/*" multiple>
+                  <span class="photo-source-label">端末から選ぶ</span>
+                  <span class="photo-source-hint">保存済みの写真</span>
+                </label>
+              </div>
+            </div>
             <p class="field-hint">端末内にのみ保存します（最大8枚・自動で軽量化）</p>
           </section>
 

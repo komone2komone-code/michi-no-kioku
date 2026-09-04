@@ -1,4 +1,4 @@
-const CACHE_NAME = "sa-memo-v9";
+const CACHE_NAME = "sa-memo-v10";
 
 const ASSETS = [
   "./",
