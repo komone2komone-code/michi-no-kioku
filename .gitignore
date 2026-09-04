@@ -1,0 +1,7 @@
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.log
+sa-memo-backup-*.json
+icons/ChatGPT Image 2026年9月4日 11_31_33.png
