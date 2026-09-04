@@ -1,4 +1,4 @@
-const CACHE_NAME = "sa-memo-v10";
+const CACHE_NAME = "sa-memo-v11";
 
 const ASSETS = [
   "./",
@@ -6,8 +6,8 @@ const ASSETS = [
   "./style.css",
   "./script.js",
   "./manifest.json",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
+  "./icons/sa-app-icon-192.png",
+  "./icons/sa-app-icon-512.png",
 ];
 
 self.addEventListener("install", (event) => {
